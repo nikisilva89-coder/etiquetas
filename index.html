@@ -53,6 +53,7 @@
   .cola-item .nom{flex:1;line-height:1.3;cursor:pointer}
   .cola-item .cant{font-weight:700;color:var(--azul);min-width:30px;text-align:center}
   .cola-item .stk{font-size:12px;color:var(--gris)}
+  .aviso-origen{font-size:12px;background:#fff4e0;color:#8a5300;padding:8px 10px;border-radius:7px;margin:8px 0}
   .cola-item .stk.alerta{color:var(--rojo);font-weight:600}
   .cola-item.exceso .cant{color:var(--rojo)}
   .mini{background:none;border:0;color:var(--rojo);font-size:20px;width:28px;padding:0}
@@ -401,7 +402,7 @@ document.getElementById('busqueda').addEventListener('input', function() {
   timerBusqueda = setTimeout(async () => {
     try {
       const r = await pedir({ pass: PASS, q: q });
-      pintarResultados(r.productos || []);
+      pintarResultados(r.productos || [], r.origen);
     } catch (e) {
       document.getElementById('resultados').innerHTML =
         '<div class="vacio">' + escapar(e.message) + '</div>';
@@ -409,14 +410,20 @@ document.getElementById('busqueda').addEventListener('input', function() {
   }, 350);
 });
 
-function pintarResultados(lista) {
+function avisoOrigen(origen) {
+  return origen === 'planilla'
+    ? '<div class="aviso-origen">Precios de la planilla: Ailoo no respondi&oacute;. Revisa el precio antes de imprimir.</div>'
+    : '';
+}
+
+function pintarResultados(lista, origen) {
   const div = document.getElementById('resultados');
   if (!lista.length) {
-    div.innerHTML = '<div class="vacio">Sin resultados</div>';
+    div.innerHTML = avisoOrigen(origen) + '<div class="vacio">Sin resultados</div>';
     return;
   }
   window._ultimos = lista;
-  div.innerHTML = lista.map((p, i) =>
+  div.innerHTML = avisoOrigen(origen) + lista.map((p, i) =>
     '<div class="prod" onclick="agregar(' + i + ')">' +
       '<b>' + escapar(p.n) + '</b>' +
       '<span>' + escapar(p.c) + ' &mdash; $' + fmt(p.p) + '</span>' +
@@ -476,6 +483,7 @@ async function cargarStock(it) {
     const n = (r.stock === null || r.stock === undefined || r.stock === '') ? NaN : Number(r.stock);
     it.s  = isNaN(n) ? null : n;
     it.sf = r.fecha || '';
+    it.sv = r.vivo ? (r.hora || 'ahora') : '';
   } catch (e) {
     it.s = null;
   }
@@ -489,7 +497,7 @@ function excedeStock(it) { return typeof it.s === 'number' && it.cant > it.s; }
 function textoStock(it) {
   if (it.s === undefined) return '<span class="stk">Consultando stock&hellip;</span>';
   if (it.s === null)      return '<span class="stk">Stock: sin dato</span>';
-  const al = it.sf ? ' (al ' + escapar(it.sf) + ')' : '';
+  const al = it.sv ? ' (en vivo, ' + escapar(it.sv) + ')' : (it.sf ? ' (al ' + escapar(it.sf) + ')' : '');
   if (it.s <= 0)          return '<span class="stk alerta">Sin stock en el sistema' + al + '</span>';
   if (excedeStock(it))    return '<span class="stk alerta">Stock: ' + fmtStock(it.s) + al + ' &mdash; son m&aacute;s etiquetas que stock</span>';
   return '<span class="stk">Stock: ' + fmtStock(it.s) + al + '</span>';
@@ -823,18 +831,18 @@ document.getElementById('busquedaG').addEventListener('input', function() {
   timerBusquedaG = setTimeout(async () => {
     try {
       const r = await pedir({ pass: PASS, q: q });
-      pintarResultadosG(r.productos || []);
+      pintarResultadosG(r.productos || [], r.origen);
     } catch (e) {
       div.innerHTML = '<div class="vacio">' + escapar(e.message) + '</div>';
     }
   }, 350);
 });
 
-function pintarResultadosG(lista) {
+function pintarResultadosG(lista, origen) {
   const div = document.getElementById('resultadosG');
-  if (!lista.length) { div.innerHTML = '<div class="vacio">Sin resultados</div>'; return; }
+  if (!lista.length) { div.innerHTML = avisoOrigen(origen) + '<div class="vacio">Sin resultados</div>'; return; }
   window._ultimosG = lista;
-  div.innerHTML = lista.map((p, i) =>
+  div.innerHTML = avisoOrigen(origen) + lista.map((p, i) =>
     '<div class="prod" onclick="agregarG(' + i + ')">' +
       '<b>' + escapar(p.n) + '</b>' +
       '<span>' + escapar(p.c) + ' &mdash; $' + fmt(p.p) + '</span>' +
